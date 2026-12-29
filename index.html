@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>לשובע: לוח בקרה תפעולי (הדגמה)</title>
+<style>
+:root{color-scheme:dark;--bg:#171c1f;--panel:#20272b;--raise:#283136;--line:#465259;--ink:#eef2f1;--mute:#9daaaf;--ok:#6fa287;--warn:#e8a33d;--crit:#ff6259;--extra:#6cbbe0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Heebo","Assistant","Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;padding-bottom:env(safe-area-inset-bottom)}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=number]{background:var(--raise);border:1px solid var(--line);border-radius:3px;padding:9px 12px;min-height:42px}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.demo{background:#d9dedc;color:#151a1c;text-align:center;font-weight:700;padding:5px 10px;font-size:13px}
+.bar,main{max-width:1200px;margin:auto;padding:10px 12px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:700}
+#reset{margin-inline-start:auto;font-size:13px;color:var(--mute);background:transparent}
+h2{font-size:16px;margin-bottom:8px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px;margin-bottom:12px;min-width:0}
+.alert{display:block;width:100%;text-align:right;margin-top:6px;border-inline-start:5px solid var(--warn)}
+.alert.extra{border-inline-start-color:var(--extra)}
+.group{margin-top:12px;font-weight:700;color:var(--extra);border-top:1px solid var(--line);padding-top:8px}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:2px;padding:0 6px;font-size:11px;color:var(--mute);margin-top:4px}
+.stamp{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);background:var(--bg);border-radius:3px;padding:10px 12px;margin-bottom:12px}.stamp b{font-size:20px}
+.alert.crit{border-inline-start-color:var(--crit)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
+.tile{text-align:right;background:var(--panel);padding:12px;border-top:3px solid var(--ok)}
+.tile.warn{border-top-color:var(--warn)}.tile.crit{border-top-color:var(--crit)}
+.tile.extra{border-top-color:var(--extra)}
+.tile.sel{outline:2px solid var(--ink)}
+.tile b{display:block;font-size:16px}.tile small{color:var(--mute)}
+.num{display:block;font-size:24px;margin:8px 0}
+.lamps{display:flex;gap:12px;border-top:1px solid var(--line);padding-top:8px}
+.lamps span{display:flex;align-items:center;gap:5px;font-size:12px}
+i{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font:700 12px/1 Arial;font-style:normal;background:#3c5a4c;border:1px solid var(--ok)}
+i.warn{background:var(--warn);border-color:var(--warn);color:#1b1408}
+i.extra{background:var(--extra);border-color:var(--extra);color:#07202c}
+i.crit{background:var(--crit);border-color:var(--crit);color:#230605}
+.legend{color:var(--mute);font-size:12px;display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.legend span{display:flex;gap:5px;align-items:center}
+#detail{position:sticky;top:130px;max-height:calc(100vh - 145px);overflow-y:auto;margin:0}
+.row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+.act{width:100%;margin-top:8px;text-align:right}
+ul{list-style:none}li{border-bottom:1px solid var(--line);padding:6px 0;font-size:13px}
+#close,#shade{display:none}
+fieldset{border:0;margin-bottom:12px}legend,.field>span{display:block;font-weight:700;margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips input{position:absolute;opacity:0}
+.chips span{display:block;border:1px solid var(--line);background:var(--raise);border-radius:3px;padding:9px 13px;cursor:pointer}
+.chips input:checked+span{background:var(--ink);color:var(--bg);font-weight:700}
+.chips input:focus-visible+span{outline:2px solid var(--warn)}
+.field{display:block;margin-bottom:12px}.field input,.field select{width:100%}
+#intake{max-width:640px;margin:auto}
+.go{width:100%;background:var(--ok);color:#0e1a14;font-weight:700;min-height:50px}
+#msg{margin-top:10px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:12px 0}
+.meter{height:8px;background:var(--raise);margin-top:4px}.meter div{height:100%;background:var(--mute)}
+.big{font-size:32px;font-weight:700}
+[hidden]{display:none!important}
+@media(max-width:820px){
+.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}.bar button,#reset{margin:0;padding:6px 4px;font-size:12px;line-height:1.3}
+.layout{display:block}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lamps{gap:6px;justify-content:space-between}.lamps span{flex-direction:column;gap:2px}
+#detail{display:none;position:fixed;inset:auto 0 0;top:auto;z-index:20;max-height:80vh;border-radius:12px 12px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#detail.open{display:block}
+#detail.open~#shade{display:block;position:fixed;inset:0;background:#000a;z-index:15}
+#close{display:block;width:100%;margin-bottom:8px}
+}
+@media(max-width:360px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+.streams{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.crumbs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+summary{cursor:pointer;padding:12px 0;font-weight:700}
+.sub{margin-bottom:8px}.sub>button{width:100%}.sub .tile{margin-bottom:4px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#alerts .qbody{max-height:40vh;overflow-y:auto}
+.move{display:block;font-size:12px;color:var(--mute);margin-bottom:8px}
+.demo{width:100%;text-align:center}
+#modes,#now>[data-streams]{display:grid;gap:6px;max-width:680px;align-items:stretch}
+#modes{grid-template-columns:repeat(2,minmax(0,1fr))}#now>[data-streams]{grid-template-columns:repeat(4,minmax(0,1fr))}
+#modes button,#now>[data-streams] button{margin:0;padding:6px 4px;line-height:1.3;min-width:0}
+.cmd{border:1px dashed var(--line);border-radius:3px;padding:8px;margin:8px 0}
+.cmd input[type=text]{width:100%;min-height:42px;background:var(--bg);border:1px solid var(--line);padding:8px;margin:6px 0;font-size:13px}
+.undo{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--warn);border-radius:3px;padding:6px 10px;margin-bottom:10px;font-size:13px}
+.member{display:block;width:100%;text-align:right;margin-top:6px;border-inline-start:4px solid var(--ok)}
+.member.warn{border-inline-start-color:var(--warn)}.member.crit{border-inline-start-color:var(--crit)}.member.extra{border-inline-start-color:var(--extra)}
+.member small{display:block;color:var(--mute)}.member i{margin-inline-end:4px}
+</style>
+</head>
+<body>
+<header><div class="demo">אב-טיפוס להדגמה — נתוני תפעול מדומים; מבנה אשכולות מבוסס מקורות פומביים (לא מערכת חיה)</div>
+<nav class="bar"><button class="tab" data-tab="now">מצב עכשיו</button><button class="tab" data-tab="intake">קליטה (15 שניות)</button><button class="tab" data-tab="week">סיכום שבועי</button><button id="reset">אפס נתוני דמה</button></nav></header>
+<main>
+<div id="undoBar"></div>
+<section id="now">
+<div class="box" id="alerts"></div>
+<div class="streams" id="modes"></div>
+<div class="streams" data-streams></div>
+<div class="legend"><span><i>✓</i>תקין</span><span><i class="extra">⇄</i>עודף להעברה</span><span><i class="warn">!</i>אזהרה או חוסר</span><span><i class="crit">✕</i>קריטי או חריגת טמפרטורה</span></div>
+<div class="layout"><div id="board"></div><aside class="box" id="detail" aria-label="פרטים"></aside><div id="shade"></div></div>
+</section>
+<section id="intake" hidden><div class="streams" id="kinds" style="max-width:640px;margin-inline:auto"></div>
+<form class="box" id="batchForm" novalidate style="max-width:640px;margin:auto"><h2>משלוח נכנס לרציף</h2>
+<label class="field"><span>מה הגיע</span><select name="item"><option>עוף</option><option>עגבניות</option><option>ירקות מעורבים</option><option>תבשיל</option><option>ארוחות ארוזות</option><option>אורז</option><option>ציוד</option><option>אחר</option></select></label>
+<label class="field"><span>סוג סחורה</span><select name="cls"></select></label>
+<label class="field"><span>יחידת הגעה</span><select name="unit"></select></label>
+<label class="field"><span>כמות (חובה)</span><input type="number" name="qty" min="0.1" step="0.1" required></label>
+<label class="field"><span>מסלול</span><select name="route"></select></label>
+<label class="field"><span>טמפרטורה ‎°C (לא חובה)</span><input type="number" name="temp" min="-30" max="100" step="0.1"></label>
+<div class="stamp"><span>חותמת זמן אוטומטית</span><b class="clock"></b></div>
+<button class="go">קלוט לרציף</button><p id="bmsg" role="status"></p></form>
+<form class="box" id="form" novalidate>
+<h2>דיווח חדש</h2>
+<div class="streams" data-streams></div>
+<label class="field"><span>יעד</span><select name="asset"></select></label>
+<label class="field" data-show="sub"><span>מוקד באשכול</span><select name="sub"></select></label>
+<fieldset><legend>קטגוריה</legend><div class="chips" id="cCat"></div></fieldset>
+<fieldset><legend>סטטוס</legend><div class="chips" id="cStatus"></div></fieldset>
+<label class="field" data-show="food"><span>זרם מזון</span><select name="stream"></select></label>
+<fieldset data-show="food"><legend>יחידה</legend><div class="chips" id="cUnit"></div></fieldset>
+<fieldset data-show="food"><legend>שיטת מדידה</legend><div class="chips" id="cMode"></div></fieldset>
+<label class="field" data-show="food"><span id="qtyLabel"></span><input type="number" name="qty" min="0" step="1" inputmode="decimal"></label>
+<label class="field"><span>טמפרטורה ‎°C (לא חובה)</span><input type="number" name="temp" min="-30" max="100" step="0.1"></label>
+<label class="field" data-show="food"><span>ייעוד</span><select name="dest"></select></label>
+<label class="field" data-show="discard"><span>סיבת השלכה</span><select name="reason"><option>חריגת טמפרטורה</option><option>פג תוקף</option><option>אריזה פגומה</option><option>עודף שלא נקלט</option></select></label>
+<label class="field" data-show="food"><span>מנות שהוגשו מאז הדיווח הקודם (לא חובה)</span><input type="number" name="meals" min="0" step="1"></label>
+<label class="field" data-show="pickup"><span>איסוף מתוכנן</span><select name="pickup"><option value="">ללא עדכון</option><option value="1">בוצע</option><option value="0">לא בוצע</option></select></label>
+<div class="stamp"><span>חותמת זמן אוטומטית</span><b class="clock"></b></div>
+<button class="go">שלח דיווח</button><p id="msg" role="status"></p>
+</form></section>
+<section id="week" hidden><label class="field"><span>סינון לפי שלב תנועה</span><select id="wstage"></select></label><label class="field"><span>סינון לפי אשכול (נתוני דמה)</span><select id="filter"></select></label><div id="summary"></div></section>
+</main>
+<script>
+// הרחבה: loadState/saveState הם נקודת החיבור ל-API עתידי ולשמירה ב-localStorage.
+// ייבוא רשימת אתרים מאומתת: להחליף את subs() ברשימה עם אותם שדות (id, name, verified).
+// applyReport הוא שער הכתיבה היחיד לדיווחים. כל הנתונים כאן מדומים ונשמרים בזיכרון בלבד.
+const NONE='ללא בקשה פתוחה', LIMIT=5;
+const SUPPORT=['אב-בית','ציוד','רכב גיבוי'];
+const STREAMS=['מוכן/ארוז','חומר גלם/תפזורת','תרומה יבשה/ציוד'];
+const DESTS=['הגשה היום','לקירור/FEFO','מיון/עיבוד','להעברה','להשלכה'];
+const UNITS=['מנות ארוזות','גאסטרונורם','ארגז','ק״ג'];
+const CATS={food:['מזון','מ'],maint:['תחזוקה','ת'],gen:['כללי','כ']};
+const STATUS={ok:'תקין',short:'חוסר',surplus:'עודף',fault:'תקלה'};
+const L=(l='ok',m='תקין')=>({l,m});
+const PENDING='ממתין לאישור הגעה', OK_ST='אושרה קבלה', GAP='אי-התאמה / חוסר', BLOCK='נחסם (חום/תקן)', NOANS='ללא מענה / מעוכב';
+const waiting=m=>m.stage===PENDING||m.stage===NOANS;
+const REPLIES={ok:['הגיע, הכל תקין',OK_ST,''],short:['חסר חלק מהמשלוח',GAP,'כמות חסרה'],hot:['הגיע לא בקירור',BLOCK,'חריגת חום/תקן'],none:['אין מענה לשיחה',NOANS,'']};
+const STAGES=[PENDING,NOANS,OK_ST,GAP,BLOCK];
+const mv=(id,batch,item,unit,total,qty,to,top,stage,at)=>({id,batch,item,unit,total,qty,to,top,stage,at,note:'לפי בקשה',est:true,done:'',closed:false});
+const node=(id,name,o={})=>({id,name,tag:'',unit:'מנות ארוזות',units:0,est:false,temp:null,stream:STREAMS[0],dest:DESTS[0],support:NONE,ack:false,history:[],...o});
+const week=(meals=0,rescued={},ex={},done=0,planned=0)=>({meals,rescued,ex,done,planned});
+const subs=(parent,n,sure,patch={})=>Array.from({length:n},(_,i)=>node(parent+(i+1),'מוקד '+String(i+1).padStart(2,'0')+' (דמה)',{parent,verified:i<sure,units:10+i%4*3,est:true,...patch[i+1]}));
+const al=(id,c,l,m,t=false)=>({id,c,l,m,t});
+const batch=(id,item,cls,unit,qty,route,temp=null)=>({id,item,cls,unit,qty,total:qty,route,temp,status:route==='מיון/עיבוד'?'ממתין למיון/פיצול':'מוכן להקצאה',at:'היום 07:30'});
+const INITIAL_DEMO_STATE={
+ clusters:[
+  node('tlv',"מסעדת לשובע — תל אביב (צ'לנוב 18)",{tag:'מאומת',units:64,temp:4.1,dest:'להעברה'}),
+  node('akko','מסעדת לשובע — עכו',{tag:'מאומת',unit:'גאסטרונורם',units:3,temp:8.6,dest:'לקירור/FEFO',support:'אב-בית'}),
+  node('karmiel','מסעדת לשובע — כרמיאל',{tag:'מאומת',unit:'ארגז',units:7,temp:3.2,stream:STREAMS[1],dest:'מיון/עיבוד'}),
+  node('kitchen','מטבח מרכזי',{tag:'קיים, קיבולת לא פומבית',unit:'ק״ג',units:120,temp:3.8,stream:STREAMS[1],dest:'מיון/עיבוד',support:'ציוד'}),
+  node('kadima',"אשכול בתי נוער 'קדימה'",{tag:'טווח 20–22, טעון הצלבה'}),
+  node('gagonim','אשכול גגונים',{tag:'טווח 6–15 / ~200 מיטות הצהרתי, טעון הצלבה'}),
+  node('fleet',"צי 'אסיף העיר' (קירור ושינוע)",{tag:'קיים, גודל צי לא פומבי',unit:'ארגז',units:15,temp:4.4,stream:STREAMS[1],dest:'להעברה',support:'רכב גיבוי'})],
+ subUnits:[...subs('kadima',22,20,{9:{support:'ציוד',stream:STREAMS[2],unit:'ארגז'}}),...subs('gagonim',15,6,{2:{dest:'להעברה'},5:{support:'אב-בית'}})],
+ alerts:[al('tlv','food','extra','עודף להעברה'),al('akko','food','crit','טמפרטורה 8.6°C מעל הסף',true),al('karmiel','food','warn','חוסר'),al('kitchen','maint','warn','תנור מחמם לאט'),al('kadima3','food','warn','חוסר'),al('gagonim2','food','extra','עודף להעברה'),al('gagonim5','maint','crit','תקלה במקרר'),al('fleet','gen','warn','איחור בלוח האיסופים')],
+ stagedBatches:[{...batch('b1','עוף','חלבון/טרי','ק״ג',40,'קירור/FEFO',3.5),qty:30,status:'הוקצה חלקית'},batch('b2','עגבניות','תוצרת חקלאית','ארגז',3,'מיון/עיבוד'),{...batch('b3','ארוחות ארוזות','מוכן/ארוז','מנות ארוזות',50,'הפצה ישירה',4),qty:38,status:'הוקצה חלקית'}],
+ editLog:[],
+ movements:[mv('m2','b3','ארוחות ארוזות','מנות ארוזות',50,12,'gagonim5','gagonim',GAP,'היום 08:40'),mv('m1','b1','עוף','ק״ג',40,10,'kadima3','kadima',PENDING,'היום 08:10')],
+ weeklyMetrics:{tlv:week(830,{'מנות ארוזות, ספירה ישירה':27},{'עודף':2}),akko:week(610,{},{'חריגת טמפרטורה':1}),karmiel:week(540,{},{'חוסר':2}),kitchen:week(1240,{'גאסטרונורם, ספירה ישירה':9},{'תקלת ציוד':1}),kadima:week(420),gagonim:week(260,{'מנות ארוזות, אומדן':18},{'עודף':1}),fleet:week(0,{'ארגז, ספירה ישירה':45},{'חריגת לו״ז':1},11,14),dock:week()}
+};
+const CLASSES={'חלבון/טרי':STREAMS[1],'תוצרת חקלאית':STREAMS[1],'יבש/תרומה נוספת':STREAMS[2],'מוכן/ארוז':STREAMS[0]};
+const ROUTES=['קירור/FEFO','מיון/עיבוד','הפצה ישירה'];
+
+// ---- state ----
+const loadState=()=>JSON.parse(JSON.stringify(INITIAL_DEMO_STATE)), saveState=()=>{};
+const freshUI=()=>({members:false,move:null,draft:null,wa:false,mode:'sites',batch:'b1',kind:'batch',wstage:'',tab:'now',sel:'akko',drill:null,open:false,alerts:innerWidth>820,stream:'',filter:'all',rest:false});
+let state=loadState(), ui=freshUI();
+const all=()=>[...state.clusters,...state.subUnits];
+const kids=id=>state.subUnits.filter(x=>x.parent===id);
+const getB=id=>state.stagedBatches.find(b=>b.id===id);
+const hot=b=>b.qty>0&&b.temp!==null&&b.temp>LIMIT;
+const byId=id=>all().find(x=>x.id===id);
+const now=()=>new Date().toLocaleString('he-IL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const log=(x,t)=>x.history.unshift(now()+' (הדמה): '+t);
+
+// ---- selectors ----
+const rank={ok:0,extra:1,warn:2,crit:3};
+const leaves=a=>kids(a.id).length?kids(a.id):[a];
+const lampOf=(x,c)=>state.alerts.find(a=>a.id===x.id&&a.c===c)||L();
+function setLamp(id,c,v){state.alerts=state.alerts.filter(a=>a.id!==id||a.c!==c);if(v&&v.l!=='ok')state.alerts.push({id,c,...v})}
+const lamp=(a,c)=>leaves(a).reduce((w,x)=>rank[lampOf(x,c).l]>rank[w.l]?lampOf(x,c):w,L());
+const worst=a=>Object.keys(CATS).reduce((w,c)=>rank[lamp(a,c).l]>rank[w]?lamp(a,c).l:w,'ok');
+const matches=a=>!ui.stream||leaves(a).some(x=>x.stream===ui.stream);
+const needs=x=>worst(x)!=='ok'||x.support!==NONE;
+const movesFor=x=>state.movements.filter(m=>m.to===x.id||m.top===x.id);
+const open_=m=>!m.closed&&m.stage!==OK_ST;
+function moveLine(x){const p=movesFor(x).filter(waiting),n=p.filter(m=>m.stage===NOANS).length,t={};p.forEach(m=>t[m.unit]=+((t[m.unit]||0)+m.qty).toFixed(1));
+  return `בדרך: ${Object.entries(t).map(([u,v])=>v+' '+u).join(', ')||'0'} | ממתין לאישור: ${p.length-n}${n?' | ללא מענה: '+n:''}`}
+function queue(){
+  const a=alerts(), moveTask=(m,l)=>({l,x:byId(m.to),text:`${m.stage}: ${m.qty} ${m.unit} ${m.item}`});
+  const task=t=>({l:t.l,x:t.x,b:t.b,text:(t.c?CATS[t.c][0]+': ':'')+t.m});
+  const moves=state.movements.filter(open_);
+  return [['חסימות קירור / קריטי',[...a.filter(t=>t.l==='crit').map(task),...moves.filter(m=>m.stage===BLOCK).map(m=>moveTask(m,'crit'))]],
+   ['ממתין לאישור הגעה / אי-התאמה',[...moves.filter(m=>m.stage===GAP),...moves.filter(m=>m.stage===NOANS),...moves.filter(m=>m.stage===PENDING)].map(m=>moveTask(m,'warn'))],
+   ['חוסר / בקשת גיבוי / טיפול',[...a.filter(t=>t.l==='warn').map(task),...all().filter(x=>x.support!==NONE).map(x=>({l:'warn',x,text:'בקשה פתוחה: '+x.support+(x.ack?' (התקבלה)':'')}))]],
+   ['עודף להעברה',a.filter(t=>t.l==='extra').map(task)]];
+}
+function transition(id,stage,why){
+  const m=state.movements.find(y=>y.id===id), t=byId(m.to), w=state.weeklyMetrics[m.top];
+  m.stage=stage;m.done=now();m.why=why||'';
+  if(stage===NOANS){log(t,`${stage}: ${m.qty} ${m.unit} ${m.item}`);return}
+  const raise=(l,msg)=>{if(rank[l]>rank[lampOf(t,'food').l])setLamp(t.id,'food',L(l,msg))};
+  if(stage===OK_ST){if(lampOf(t,'food').m.startsWith('חוסר'))setLamp(t.id,'food',null)}
+  else{w.ex[why]=(w.ex[why]||0)+1;stage===BLOCK?raise('crit','משלוח נחסם (חום/תקן)'):raise('warn','אי-התאמה בקבלה')}
+  log(t,`${stage}: ${m.qty} ${m.unit} ${m.item}${why?', '+why:''}`);
+}
+function closeMove(id){
+  const m=state.movements.find(y=>y.id===id), t=byId(m.to);m.closed=true;
+  if(!state.movements.some(y=>y.to===m.to&&open_(y)&&!waiting(y))&&/אי-התאמה|משלוח נחסם/.test(lampOf(t,'food').m))setLamp(t.id,'food',null);
+  log(t,`טיפול נסגר: ${m.stage}, ${m.item}`);
+}
+const alerts=()=>[...state.alerts.map(a=>({...a,x:byId(a.id)})),
+ ...state.stagedBatches.filter(b=>b.qty>0&&(b.route==='קירור/FEFO'||hot(b))).map(b=>({b,l:hot(b)?'crit':'warn',m:hot(b)?`טמפרטורה ${b.temp}°C, לא להקצות`:`${b.qty} ${b.unit} ממתינים להקצאה (FEFO)`}))].sort((p,q)=>rank[q.l]-rank[p.l]);
+const label=x=>x.parent?byId(x.parent).name+' / '+x.name:x.name;
+const amount=a=>{const t={};leaves(a).forEach(x=>{const k=x.unit+(x.est?' (אומדן)':'');t[k]=+((t[k]||0)+x.units).toFixed(1)});return Object.entries(t).map(([k,v])=>v+' '+k).join(', ')};
+
+// ---- mutations ----
+function applyReport(r){
+  const x=byId(r.id), top=x.parent?byId(x.parent):x, w=state.weeklyMetrics[top.id], food=r.cat==='food', discard=food&&r.dest==='להשלכה';
+  const bump=(k,n=1)=>w.ex[k]=(w.ex[k]||0)+n;
+  if(r.temp!==null)x.temp=r.temp;
+  if(food){
+    if(discard){x.units=+(x.units-r.qty).toFixed(1);bump(`השלכה: ${r.reason} (${r.unit})`,r.qty)}
+    else if(r.qty!==null){x.units=r.qty;x.unit=r.unit;x.est=r.est}
+    x.stream=r.stream;x.dest=r.dest;w.meals+=r.meals||0;
+    if(r.dest==='להעברה'&&r.qty){const k=`${r.unit}, ${r.est?'אומדן':'ספירה ישירה'}`;w.rescued[k]=+((w.rescued[k]||0)+r.qty).toFixed(1)}
+  }
+  const wasHeat=lampOf(x,'food').t;
+  setLamp(x.id,r.cat,L({ok:'ok',short:'warn',surplus:'extra',fault:'crit'}[r.status],STATUS[r.status]));
+  if(x.temp!==null&&x.temp>LIMIT&&(food||r.temp!==null))setLamp(x.id,'food',{l:'crit',m:`טמפרטורה ${x.temp}°C מעל הסף`,t:true});
+  else if(wasHeat&&r.temp!==null&&!food)setLamp(x.id,'food',null);
+  if(r.status!=='ok')bump(STATUS[r.status]);
+  if(r.temp!==null&&r.temp>LIMIT)bump('חריגת טמפרטורה');
+  if(r.pickup){w.planned++;w.done+=+r.pickup}
+  log(x,[CATS[r.cat][0],STATUS[r.status],food&&r.qty!==null?`${r.qty} ${r.unit}${r.est?' (אומדן)':''}`:'',food?r.dest:'',r.temp!==null?r.temp+'°C':''].filter(Boolean).join(', '));
+  saveState();
+}
+
+// ---- render ----
+const $=s=>document.querySelector(s), form=$('#form'), F=form.elements;
+const icon=l=>`<i class="${l}">${{ok:'✓',extra:'⇄',warn:'!',crit:'✕'}[l]}</i>`;
+const card=a=>`<button class="tile ${worst(a)} ${a.id===ui.sel?'sel':''}" data-id="${a.id}"><b>${a.name}</b>${a.tag?`<span class="tag">${a.tag}</span>`:''}${a.parent&&!a.verified?'<span class="tag">לא מאומת</span>':''}<span class="num"><small>${amount(a)}</small></span><span class="lamps">${Object.entries(CATS).map(([c,[n]])=>`<span title="${lamp(a,c).m}">${icon(lamp(a,c).l)}${n}</span>`).join('')}</span><span class="move" style="margin:8px 0 0">${moveLine(a)}</span></button>`;
+const quick=x=>`<div class="sub">${card(x)}<button data-quick="${x.id}">דיווח מהיר למוקד הזה</button></div>`;
+const bcard=b=>`<button class="tile ${hot(b)?'crit':b.qty?'':'extra'} ${b.id===ui.batch?'sel':''}" data-batch="${b.id}"><b>${b.item}</b><span class="num">${b.qty} <small>מתוך ${b.total} ${b.unit}</small></span><span class="tag">${b.cls}</span> <span class="tag">${b.route}</span><small style="display:block">${b.status}</small></button>`;
+const chain=m=>`<li><b>${m.stage}${m.closed?' (טופל)':''}</b> <button data-pick="${m.id}">בחר לשיגור</button><br>קלט מקור: ${m.total} ${m.unit} ${m.item}<br>הקצאה/פיצול (יצא מהרציף): ${m.qty} ${m.unit} אל ${label(byId(m.to))}, ${m.est?'אומדן / המרה ידנית':'ספירה ישירה'}, ${m.note}, ${m.at}<br>דיווח מוסד: ${m.done?(m.stage===OK_ST?'אושר בשטח ':'דווח ')+m.done+(m.why?', '+m.why:''):'טרם התקבל'}${waiting(m)?`<div class="acts">${m.stage===PENDING?`<button data-noans="${m.id}">ללא מענה / מעוכב</button>`:''}<button data-confirm="${m.id}">אשר הגעה</button><select id="why-${m.id}" aria-label="סיבת אי-התאמה">${opts(['כמות חסרה','אריזה פגומה','חריגת חום/תקן'])}</select><button data-gap="${m.id}">דווח אי-התאמה</button></div>`:open_(m)?`<div class="acts"><button data-close="${m.id}">סגור טיפול</button></div>`:''}</li>`;
+function renderBatch(){
+  const b=getB(ui.batch), d=$('#detail');d.classList.toggle('open',ui.open);
+  const moves=state.movements.filter(a=>a.batch===b.id);
+  d.innerHTML=`<button id="close">סגור</button><h2>${b.item}: ${b.qty} ${b.unit} זמינים</h2>`+[['סוג',b.cls],['מסלול',b.route],['סטטוס',b.status],['נקלט',b.at],['טמפרטורה',b.temp===null?'לא נמדדה':b.temp+'°C']].map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join('')+
+  (hot(b)?`<p class="group">חריגת קירור: ההקצאה חסומה</p><label class="field"><span>מדידה חוזרת °C</span><input type="number" id="retemp" step="0.1"></label><button class="act" data-retemp>עדכן מדידה</button><button class="act" data-dump>השלך אצווה</button>`:
+  b.qty?`<label class="field"><span>יעד</span><select id="aTo">${opts(state.clusters.filter(c=>c.id!=='fleet').map(c=>[c.id,c.name]))}</select></label><label class="field" id="aSubF" hidden><span>מוקד</span><select id="aSub"></select></label><label class="field"><span>כמות ב${b.unit}</span><input type="number" id="aQty" min="0.1" step="0.1" max="${b.qty}"></label><label class="field"><span>הערה</span><select id="aNote">${opts(['לפי בקשה','FEFO קודם','עודף זמין'])}</select></label><label class="field"><span>שיטת מדידה</span><select id="aEst"><option value="1">אומדן / המרה ידנית</option><option value="">ספירה ישירה</option></select></label>${b.status==='ממתין למיון/פיצול'?'<button class="act" data-ready>סמן מוכן להקצאה</button>':''}<button class="act go" data-alloc>הקצה / פצל ליעד</button><p id="amsg" role="status"></p>`:'')+
+  `<h2 style="margin-top:14px">תנועות</h2><ul>${moves.map(chain).join('')||'<li>טרם הוקצה</li>'}</ul>`;
+}
+function allocate(){
+  const b=getB(ui.batch), top=$('#aTo').value, to=kids(top).length?$('#aSub').value:top, q=+$('#aQty').value;
+  if(!(q>0&&q<=b.qty))return $('#amsg').textContent=`הזינו כמות בין 0.1 ל-${b.qty}.`,false;
+  b.qty=+(b.qty-q).toFixed(1);b.status=b.qty?'הוקצה חלקית':'הוקצה במלואו';
+  state.movements.unshift({stage:PENDING,done:'',closed:false,id:'m'+(state.movements.length+1),batch:b.id,item:b.item,unit:b.unit,total:b.total,qty:q,to,top,note:$('#aNote').value,est:!!$('#aEst').value,at:now()});
+  log(byId(to),`הוקצו מהרציף ${q} ${b.unit} ${b.item}`);
+  if(lampOf(byId(to),'food').m==='חוסר')setLamp(to,'food',L('warn','חוסר, אספקה בדרך'));
+  return true;
+}
+function renderBoard(){
+  if(ui.mode==='dock'){const l=state.stagedBatches.filter(b=>!ui.stream||CLASSES[b.cls]===ui.stream);$('#board').innerHTML=`<div class="grid">${l.map(bcard).join('')||'<p>אין אצוות בזרם הזה.</p>'}</div>`;return}
+  if(!ui.drill){const l=state.clusters.filter(matches);$('#board').innerHTML=`<div class="grid">${l.map(card).join('')||'<p>אין נכסים בזרם הזה. בחרו "הכול".</p>'}</div>`;return}
+  const c=byId(ui.drill), l=kids(c.id).filter(matches), urgent=l.filter(needs).sort((a,b)=>rank[worst(b)]-rank[worst(a)]), rest=l.filter(x=>!needs(x));
+  $('#board').innerHTML=`<div class="crumbs"><button data-back>מצב עכשיו</button><span>/ ${c.name}</span><span class="tag">טווח דמה — חלק מהמוקדים לא מאומתים</span></div>
+  <h2>דורשים תשומת לב (${urgent.length})</h2><div class="grid">${urgent.map(quick).join('')||'<p>אין חריגות או בקשות פתוחות.</p>'}</div>
+  <details ${ui.rest?'open':''}><summary>שאר המוקדים (${rest.length})</summary><div class="grid">${rest.map(quick).join('')}</div></details>`;
+  $('#board details').ontoggle=e=>ui.rest=e.target.open;
+}
+function renderDetail(){
+  const x=byId(ui.sel), d=$('#detail'), uniq=k=>[...new Set(leaves(x).map(y=>y[k]))].join(', ');
+  const rows=[['כמות',amount(x)],['צורת מזון',uniq('stream')],['ייעוד',uniq('dest')],['מענה/גיבוי מהשטח',x.support+(x.ack?' (התקבלה)':'')]];
+  if(!kids(x.id).length)rows.splice(1,0,['טמפרטורה אחרונה',x.temp===null?'לא נמדדה':x.temp+'°C']);
+  d.classList.toggle('open',ui.open);
+  d.innerHTML=`<button id="close">סגור</button><h2>${label(x)}</h2>`+rows.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join('')+
+  `<div class="acts">${x.support===NONE?SUPPORT.map(s=>`<button data-req="${s}">בקש ${s}</button>`).join(''):`${x.ack?'':'<button data-ack>אשר קבלת בקשה</button>'}<button data-done>סגור בקשה</button>`}</div>`+
+  Object.entries(CATS).map(([c,[n]])=>{const m=lamp(x,c);return `<div class="row"><span>${icon(m.l)} ${n}</span><span>${m.m}</span></div>`+(!kids(x.id).length&&m.l!=='ok'?`<button class="act" data-fix="${c}">סמן טיפול: ${n}</button>`:'')}).join('')+
+  (kids(x.id).length?'<button class="act go" data-drill>פתח מוקדים באשכול</button>':'<button class="act" data-quick="'+x.id+'">דיווח חדש</button>')+
+  `<h2 style="margin-top:14px">תנועות מהרציף</h2><ul>${movesFor(x).map(chain).join('')||'<li>אין תנועות</li>'}</ul><h2 style="margin-top:14px">אירועים אחרונים</h2><ul>${x.history.slice(0,5).map(h=>`<li>${h}</li>`).join('')||'<li>אין אירועים</li>'}</ul>`;
+}
+function renderAlerts(){
+  const q=queue(), name={crit:'קריטי',warn:'לטיפול',extra:'להעברה'};
+  const item=t=>`<button class="alert ${t.l}" ${t.b?`data-alertb="${t.b.id}"`:`data-alert="${t.x.id}"`}>${name[t.l]} (מדומה): <b>${t.b?'רציף / '+t.b.item:label(t.x)}</b>, ${t.text}</button>`;
+  $('#alerts').innerHTML=`<button id="toggle" aria-expanded="${ui.alerts}">תור משימות (דמה): ${q.map(g=>g[1].length).join(' · ')} ${ui.alerts?'▲':'▼'}</button>`+(ui.alerts?'<div class="qbody">'+q.map(([h,l],i)=>`<p class="group" style="color:var(${['--crit','--warn','--warn','--extra'][i]})">${i+1}. ${h} (${l.length})</p>${l.map(item).join('')}`).join('')+'</div>':'');
+}
+function renderWeek(){
+  const l=state.clusters.filter(a=>ui.filter==='all'||a.id===ui.filter), W=[...l.map(a=>state.weeklyMetrics[a.id]),...(ui.filter==='all'?[state.weeklyMetrics.dock]:[])], sum=k=>W.reduce((s,w)=>s+w[k],0);
+  const merge=k=>{const t={};W.forEach(w=>Object.entries(w[k]).forEach(([n,v])=>t[n]=+((t[n]||0)+v).toFixed(1)));return Object.entries(t)};
+  const bars=r=>{const max=Math.max(1,...r.map(y=>y[1]));return r.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div><div class="meter"><div style="width:${v/max*100}%"></div></div>`).join('')||'<p>אין רשומות.</p>'};
+  const p=sum('planned');
+  const moved=state.movements.filter(a=>(ui.filter==='all'||a.top===ui.filter)&&(!ui.wstage||a.stage===ui.wstage)), by=(arr,k)=>{const t={};arr.forEach(a=>t[a.unit]=+((t[a.unit]||0)+a[k]).toFixed(1));return Object.entries(t)};
+  const dock=`<div class="stats">${ui.filter==='all'&&!ui.wstage?`<div class="box"><h2>נקלט ברציף (דמה)</h2>${bars(by(state.stagedBatches,'total'))}</div>`:''}<div class="box"><h2>תנועות ביחידות מקור (דמה)</h2>${bars(by(moved,'qty'))}</div><div class="box"><h2>תנועות לפי שלב (דמה)</h2>${bars(STAGES.filter(g=>!ui.wstage||g===ui.wstage).map(g=>[g,moved.filter(m=>m.stage===g).length]))}</div></div>`;
+  const src=$('#summary');
+  src.innerHTML=`<div class="stats" data-site><div class="box"><h2>מנות שהוגשו (דמה / הצהרתי)</h2><div class="big">${sum('meals')}</div></div>
+  <div class="box"><h2>הוצל / סומן להעברה (דמה)</h2>${bars(merge('rescued'))}<p class="legend">יחידות שונות לא מסוכמות.</p></div>
+  <div class="box"><h2>ביצוע איסופים (דמה)</h2><div class="big">${p?Math.round(sum('done')/p*100)+'%':'לא רלוונטי'}</div>${p?sum('done')+' מתוך '+p:''}</div></div>
+  <div class="stats" data-site><div class="box"><h2>מנות לפי אשכול (דמה)</h2>${bars(l.map(a=>[a.name,state.weeklyMetrics[a.id].meals]))}</div><div class="box"><h2>חריגות והשלכה לפי סיבה (דמה)</h2>${bars(merge('ex'))}</div></div>
+  <div class="box"><h2>שקיפות מקור</h2><p>דוח כספי 2025 קיים בגיידסטאר אך טעון קריאת PDF; תמיכות/התקשרויות ממשלה 3 שנים מצטברות: 17,353,108 ₪ (מפתח התקציב, 10/2026 — לא שנתי; אין ממוצע תרומה פומבי).</p></div>`;
+  src.insertAdjacentHTML('afterbegin',dock);
+  src.insertAdjacentHTML('beforeend',`<div class="box"><h2>יומן שינויים (הדמה)</h2><ul>${state.editLog.slice(0,12).map(t=>`<li>${t}</li>`).join('')||'<li>אין שינויים</li>'}</ul></div>`);
+}
+let undo=null;
+function record(snap,what){undo={snap,what};state.editLog.unshift(now()+' (הדמה): '+what)}
+function doUndo(){const keep=state.editLog, what=undo.what;state=JSON.parse(undo.snap);state.editLog=keep;keep.unshift(now()+' (הדמה): בוטל: '+what);undo=null;ui.draft=null;if(!getB(ui.batch))ui.batch=state.stagedBatches[0].id;fillAssets()}
+function current(){const l=ui.mode==='dock'?state.movements.filter(m=>m.batch===ui.batch):movesFor(byId(ui.sel));return {l,m:l.find(m=>m.id===ui.move)||l.find(open_)||l[0]}}
+function dispatchLine(m){
+  if(m)return `[הדמה] לשובע | ${m.id} | ${m.qty} ${m.unit} ${m.item} אל ${label(byId(m.to))} | ${m.stage} | נא לאשר הגעה או לדווח אי-התאמה${byId(m.to).support!==NONE?' | בקשה פתוחה: '+byId(m.to).support:''}`;
+  if(ui.mode==='dock'){const b=getB(ui.batch);return `[הדמה] לשובע | רציף | ${b.qty} ${b.unit} ${b.item} | ${b.status} | ${b.route}`}
+  const x=byId(ui.sel);return `[הדמה] לשובע | ${label(x)} | ${x.support===NONE?'בדיקת מצב':'בקשה פתוחה: '+x.support} | נא לעדכן`;
+}
+function renderCommand(){
+  const {l,m}=current(), dr=ui.draft&&m&&ui.draft.move===m.id&&waiting(m)?ui.draft:null;
+  $('#detail h2').insertAdjacentHTML('afterend',(undo?'<div class="undo"><span>פעולה אחרונה: '+undo.what+'</span><button data-undo>בטל</button></div>':'')+
+  `<div class="cmd"><b>שורת שיגור (הדמה)</b>${l.length>1?`<select id="pickMove" aria-label="תנועה" style="width:100%">${l.map(y=>`<option value="${y.id}" ${y===m?'selected':''}>${y.id}: ${y.qty} ${y.unit} ${y.item}, ${y.stage}</option>`).join('')}</select>`:''}<input type="text" id="line" readonly value="${dispatchLine(m).replace(/"/g,'&quot;')}"><button data-copy>העתק</button>
+  <details id="wa" ${ui.wa?'open':''}><summary>סימולציית קליטה מוואטסאפ</summary>${m&&waiting(m)?`<select id="reply" style="width:100%"><option value="">בחרו הודעה נכנסת (מדומה)</option>${Object.entries(REPLIES).map(([k,v])=>`<option value="${k}" ${dr&&dr.key===k?'selected':''}>${v[0]}</option>`).join('')}</select>${dr?`<p><b>טיוטה / הצעה בסיוע AI (הדמה)</b><br>הצעה: ${m.id} ← ${REPLIES[dr.key][1]}<br><small>התאמה לפי כללים קבועים, ללא מודל AI. דבר לא נשמר לפני אישור.</small></p><div class="acts"><button data-apply>אשר ועדכן</button><button data-discard>בטל טיוטה</button></div>`:''}`:'<p>אין תנועה שממתינה לתשובה.</p>'}</details></div>`);
+  $('#wa').ontoggle=e=>ui.wa=e.target.open;
+}
+function renderSite(){
+  const x=byId(ui.sel), d=$('#detail'), h=d.querySelector('h2');
+  const row=m=>`<button class="member ${worst(m)}" data-id="${m.id}"><b>${m.name}</b>${m.verified?'':' <span class="tag">לא מאומת</span>'}<br>${Object.entries(CATS).map(([c,[n]])=>icon(lampOf(m,c).l)+n+' ').join('')}<small>${moveLine(m)}${m.support!==NONE?' | בקשה: '+m.support:''}</small></button>`;
+  if(kids(x.id).length){
+    const hot=kids(x.id).filter(needs).sort((a,b)=>rank[worst(b)]-rank[worst(a)]), rest=kids(x.id).filter(m=>!needs(m));
+    h.insertAdjacentHTML('afterend',`<p class="tag">טווח דמה — חלק מהמוקדים לא מאומתים</p><p class="move">${moveLine(x)}</p><b>דורשים תשומת לב (${hot.length})</b>${hot.map(row).join('')}<details id="members" ${ui.members?'open':''}><summary>שאר המוקדים (${rest.length})</summary>${rest.map(row).join('')}</details>`);
+    $('#members').ontoggle=e=>ui.members=e.target.open;return;
+  }
+  const {m}=current();
+  const note=x.temp===null?'טמפרטורה לא נמדדה':x.temp>LIMIT?'חריגת קירור: לבדוק לפני הגשה':x.dest==='לקירור/FEFO'?'בקירור, להוציא לפי תאריך קרוב (FEFO)':'טמפרטורה אחרונה בטווח';
+  h.insertAdjacentHTML('afterend',`<div class="row"><span>הערת FEFO / אחסון (הדמה)</span><b>${note}</b></div><div class="acts">${m&&waiting(m)?`<button data-confirm="${m.id}">אשר קבלה (${m.id})</button><select aria-label="סיבת אי-התאמה">${opts(['כמות חסרה','אריזה פגומה','חריגת חום/תקן'])}</select><button data-gap="${m.id}">דווח אי-התאמה</button>${m.stage===PENDING?`<button data-noans="${m.id}">דווח עיכוב / ללא מענה</button>`:''}`:m&&open_(m)?`<button data-close="${m.id}">סגור טיפול (${m.id})</button>`:'<span class="move">אין משלוח שממתין לאישור.</span>'}${x.support!==NONE?'<button data-done>סגור בקשה</button>':''}</div>`);
+  if(x.parent)h.insertAdjacentHTML('beforebegin',`<div class="crumbs"><button data-up="${x.parent}">חזרה לאשכול</button><span class="move" style="margin:0">${byId(x.parent).name} / ${x.name}</span></div>`);
+}
+function render(){
+  $('#undoBar').innerHTML=undo?`<div class="undo"><span>פעולה אחרונה (הדמה): ${undo.what}</span><button data-undo>בטל פעולה</button></div>`:'';
+  ['now','intake','week'].forEach(t=>$('#'+t).hidden=t!==ui.tab);
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===ui.tab));
+  document.querySelectorAll('[data-streams]').forEach(e=>e.innerHTML=['',...STREAMS].map(s=>`<button type="button" data-stream="${s}" aria-pressed="${ui.stream===s}">${s?s.replace('/תפזורת',''):'הכול'}</button>`).join(''));
+  const seg=(el,key,items)=>$(el).innerHTML=items.map(([v,t])=>`<button type="button" data-${key}="${v}" aria-pressed="${ui[key]===v}">${t}</button>`).join('');
+  seg('#modes','mode',[['sites','מוסדות ואשכולות'],['dock','רציף קבלה וחלוקה']]);seg('#kinds','kind',[['batch','משלוח לרציף'],['site','דיווח אתר / מוקד']]);
+  $('#batchForm').hidden=ui.kind!=='batch';form.hidden=ui.kind!=='site';
+  renderAlerts();renderBoard();ui.mode==='dock'?renderBatch():renderDetail();renderCommand();renderSite();renderWeek();
+}
+
+// ---- intake ----
+const opts=(a,first='')=>first+a.map(x=>Array.isArray(x)?`<option value="${x[0]}">${x[1]}</option>`:`<option>${x}</option>`).join('');
+const chips=(el,name,items)=>$(el).innerHTML=items.map(([v,t],i)=>`<label><input type="radio" name="${name}" value="${v}" ${i?'':'checked'}><span>${t}</span></label>`).join('');
+const target=()=>kids(F.asset.value).length?F.sub.value:F.asset.value;
+function fillAssets(){const l=state.clusters.filter(matches), keep=F.asset.value;F.asset.innerHTML=opts(l.map(a=>[a.id,a.name]));if(l.some(a=>a.id===keep))F.asset.value=keep;fillSubs()}
+function fillSubs(){const a=byId(F.asset.value);F.sub.innerHTML=kids(a.id).length?opts(kids(a.id).filter(matches).map(x=>[x.id,x.name])):'';defaults()}
+function defaults(){const x=byId(target());F.stream.value=x.stream;F.unit.value=x.unit;F.dest.value=x.dest==='להשלכה'?DESTS[0]:x.dest;sync()}
+function sync(){
+  const food=F.cat.value==='food';
+  if(!food&&F.status.value==='surplus')F.status.value='ok';
+  F.status.forEach(i=>i.parentElement.hidden=!food&&i.value==='surplus');
+  const show={sub:!!kids(F.asset.value).length,food,discard:food&&F.dest.value==='להשלכה',pickup:F.asset.value==='fleet'&&F.cat.value==='gen'};
+  form.querySelectorAll('[data-show]').forEach(e=>e.hidden=!show[e.dataset.show]);
+  F.qty.step=F.unit.value==='ק״ג'?'0.1':'1';
+  $('#qtyLabel').textContent=show.discard?'כמות שהושלכה (חובה)':'כמות במקום כעת (לא חובה)';
+}
+function init(){
+  form.reset();
+  chips('#cCat','cat',Object.entries(CATS).map(([k,v])=>[k,v[0]]));chips('#cStatus','status',Object.entries(STATUS));
+  chips('#cUnit','unit',UNITS.map(u=>[u,u]));chips('#cMode','mode',[['count','ספירה ישירה'],['est','אומדן']]);
+  F.stream.innerHTML=opts(STREAMS);F.dest.innerHTML=opts(DESTS);
+  $('#filter').innerHTML=opts(state.clusters.map(a=>[a.id,a.name]),'<option value="all">כל האשכולות</option>');
+  $('#msg').textContent='';fillAssets();
+  const B=$('#batchForm');B.reset();$('#bmsg').textContent='';const E=B.elements;E.cls.innerHTML=opts(Object.keys(CLASSES));E.unit.innerHTML=opts(UNITS);E.route.innerHTML=opts(ROUTES);$('#wstage').innerHTML=opts(STAGES,'<option value="">כל השלבים</option>');
+}
+$('#batchForm').addEventListener('submit',e=>{
+  e.preventDefault();const B=e.target, E=B.elements;
+  if(!B.checkValidity())return $('#bmsg').textContent='הזינו כמות חיובית וטמפרטורה תקינה.';
+  const snap=JSON.stringify(state);
+  const id='b'+(state.stagedBatches.length+1);
+  state.stagedBatches.unshift({...batch(id,E.item.value,E.cls.value,E.unit.value,+E.qty.value,E.route.value,E.temp.value===''?null:+E.temp.value),at:now()});
+  record(snap,'קליטה לרציף · '+E.item.value);ui.batch=id;E.qty.value=E.temp.value='';render();$('#bmsg').textContent='נקלט לרציף: '+now();
+});
+$('#wstage').addEventListener('change',e=>{ui.wstage=e.target.value;renderWeek()});
+document.addEventListener('change',e=>{if(e.target.id==='pickMove'){ui.move=e.target.value;ui.draft=null;render()}if(e.target.id==='reply'){ui.draft=e.target.value?{move:current().m.id,key:e.target.value}:null;render()}if(e.target.id==='aTo'){const k=kids(e.target.value);$('#aSubF').hidden=!k.length;$('#aSub').innerHTML=opts(k.map(x=>[x.id,x.name]))}});
+function openIntake(id,cat){
+  const x=byId(id);ui.stream='';fillAssets();F.asset.value=x.parent||id;fillSubs();if(x.parent){F.sub.value=id;defaults()}
+  if(cat){F.cat.value=cat;sync()}
+  $('#msg').textContent='';ui.tab='intake';ui.kind='site';ui.open=false;render();scrollTo(0,0);
+}
+form.addEventListener('change',e=>{e.target.name==='asset'?fillSubs():e.target.name==='sub'?defaults():sync()});
+form.addEventListener('submit',e=>{
+  e.preventDefault();
+  const say=t=>$('#msg').textContent=t, food=F.cat.value==='food';
+  if([F.qty,F.temp,F.meals].some(i=>!i.checkValidity()))return say('בדקו את המספרים: כמות לא שלילית (שבר רק בק״ג), טמפרטורה בין ‎-30 ל-100.');
+  const num=(i,on=true)=>on&&i.value!==''?+i.value:null, x=byId(target());
+  const r={id:x.id,cat:F.cat.value,status:F.status.value,stream:F.stream.value,unit:F.unit.value,est:F.mode.value==='est',qty:num(F.qty,food),temp:num(F.temp),meals:num(F.meals,food),dest:F.dest.value,reason:F.reason.value,pickup:F.asset.value==='fleet'&&F.cat.value==='gen'?F.pickup.value:''};
+  if(food&&r.dest==='להשלכה'&&(r.unit!==x.unit||!r.qty||r.qty>x.units))return say(`להשלכה הזינו עד ${x.units} ביחידת ${x.unit}.`);
+  const snap=JSON.stringify(state);applyReport(r);record(snap,'דיווח · '+label(byId(r.id)));ui.sel=x.id;ui.drill=x.parent||null;
+  F.qty.value=F.temp.value=F.meals.value=F.pickup.value='';F.status.value='ok';F.mode.value='count';
+  if(F.dest.value==='להשלכה')F.dest.value=DESTS[0];
+  sync();render();
+  $('#msg').innerHTML=`הדיווח נשלח: ${label(x)}, ${now()}. <button type="button" data-view>הצג</button>`;
+});
+
+// ---- events ----
+let armed;
+document.addEventListener('click',e=>{
+  if(e.target.id==='shade'){ui.open=false;return render()}
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset, x=byId(ui.sel);
+  if('copy'in d){const i=$('#line');i.select();const done=ok=>b.textContent=ok?'הועתק':'סמנו והעתיקו ידנית', old=()=>{let ok=false;try{ok=document.execCommand('copy')}catch(_){}done(ok)};
+    navigator.clipboard?navigator.clipboard.writeText(i.value).then(()=>done(true),old):old();return}
+  const mid=d.confirm||d.gap||d.close||d.noans||('apply'in d?ui.draft.move:null);
+  const changes=mid||d.req||d.fix||['ack','done','ready','alloc','retemp','dump'].some(k=>k in d);
+  const snap=changes?JSON.stringify(state):null, name=b.textContent.trim(), subject=mid||(ui.mode==='dock'?getB(ui.batch).item:label(x));
+  if(d.tab){ui.tab=d.tab;ui.open=false}
+  else if(d.id||d.up){ui.sel=d.id||d.up;ui.open=true;ui.move=ui.draft=null;saveState();render();$('#detail').scrollTop=0;return}
+  else if(d.mode){ui.mode=d.mode;ui.open=false}
+  else if(d.kind)ui.kind=d.kind;
+  else if(d.batch){ui.batch=d.batch;ui.open=true}
+  else if(d.alertb){ui.mode='dock';ui.batch=d.alertb;ui.stream='';ui.open=true}
+  else if('alloc'in d){if(!allocate())return}
+  else if('retemp'in d){const v=$('#retemp').value;if(v==='')return;getB(ui.batch).temp=+v}
+  else if('dump'in d){const g=getB(ui.batch), w=state.weeklyMetrics.dock, k=`השלכה: חריגת טמפרטורה (${g.unit})`;w.ex[k]=+((w.ex[k]||0)+g.qty).toFixed(1);g.qty=0;g.status='הושלך'}
+  else if('undo'in d)doUndo();
+  else if(d.pick)ui.move=d.pick;
+  else if('discard'in d)ui.draft=null;
+  else if('apply'in d){const [,stage,why]=REPLIES[ui.draft.key];transition(mid,stage,why);ui.draft=null}
+  else if(d.noans)transition(d.noans,NOANS);
+  else if(d.confirm)transition(d.confirm,OK_ST);
+  else if(d.gap){const why=b.parentElement.querySelector('select').value;transition(d.gap,why==='חריגת חום/תקן'?BLOCK:GAP,why)}
+  else if(d.close)closeMove(d.close);
+  else if('ready'in d)getB(ui.batch).status='מוכן להקצאה';
+  else if(d.alert){ui.mode='sites';const t=byId(d.alert);ui.sel=t.id;ui.drill=t.parent||null;ui.stream='';ui.open=true;fillAssets()}
+  else if('stream'in d){ui.stream=d.stream;fillAssets()}
+  else if('drill'in d){ui.drill=ui.sel;ui.open=false;ui.rest=false}
+  else if('back'in d){ui.sel=ui.drill;ui.drill=null;ui.open=false}
+  else if(d.quick)return openIntake(d.quick);
+  else if('view'in d){ui.tab='now';ui.open=true}
+  else if(d.req){x.support=d.req;x.ack=false;log(x,'נפתחה בקשה: '+d.req)}
+  else if('ack'in d){x.ack=true;log(x,'בקשה התקבלה: '+x.support)}
+  else if('done'in d){log(x,'בקשה נסגרה: '+x.support);x.support=NONE;x.ack=false}
+  else if(d.fix){
+    if(d.fix==='food'&&x.temp>LIMIT){openIntake(x.id,'food');return $('#msg').textContent=`לאיפוס נדרשת מדידה של ${LIMIT}°C או פחות.`}
+    setLamp(x.id,d.fix,null);log(x,CATS[d.fix][0]+': סומן כטופל');
+  }
+  else if(b.id==='toggle')ui.alerts=!ui.alerts;
+  else if(b.id==='close')ui.open=false;
+  else if(b.id==='reset'){
+    clearTimeout(armed);
+    if(!d.armed){d.armed='1';b.textContent='לחצו שוב לאישור';armed=setTimeout(()=>{delete d.armed;b.textContent='אפס נתוני דמה'},3000);return}
+    delete d.armed;b.textContent='אפס נתוני דמה';undo=null;state=loadState();ui=freshUI();init();
+  }
+  else return;
+  if(changes)record(snap,name+' · '+subject);
+  saveState();render();
+});
+$('#filter').addEventListener('change',e=>{ui.filter=e.target.value;renderWeek()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.open){ui.open=false;render()}});
+const tick=()=>document.querySelectorAll('.clock').forEach(e=>e.textContent=now());
+setInterval(tick,10000);tick();init();render();
+</script>
+</body>
+</html>
